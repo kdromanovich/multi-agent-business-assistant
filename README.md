@@ -6,6 +6,37 @@
 
 A **LangGraph** multi-agent reference backend that routes business requests to specialist agents, persists runs, requires human approval for action-oriented requests, and exposes reusable tools through the **Model Context Protocol (MCP)**.
 
+## Try the quote desk in 30 seconds
+
+A sales rep needs a quote for ten seats. The local price book selects the team tier, computes the line discount and attaches the exact policy reference to a reviewable draft. The reviewer can approve or reject it. The only destination is a **sandbox CRM table in SQLite**.
+
+```bash
+python3 -m app.quote_demo
+python3 -m unittest discover -s tests -p 'test_quote_desk.py' -v
+```
+
+Both commands use Python 3.12 and disposable databases. The CLI scripts both review decisions. The API waits for an explicit decision.
+
+| Request | Selected policy | Discount | Amount before tax | Decision | CRM rows |
+|---|---|---:|---:|---|---:|
+| 10 × OPS | demo-2026.1/OPS/team | USD 9.98 | USD 189.52 | Approve twice | 1 |
+| 9 × OPS | demo-2026.1/OPS/standard | USD 0.00 | USD 179.55 | Reject | 0 |
+
+The synthetic OPS price is USD 19.95 per seat. A 5% team discount on USD 199.50 gives USD 9.975, rounded half up to USD 9.98 **before** subtraction. The workflow uses Python Decimal throughout.
+
+### Reproduce the review in FastAPI
+
+After starting the API, open `/docs` and supply the configured `x-api-key` header. Use synthetic references.
+
+1. `POST /v1/quotes` with `{"request_id":"Q-1","customer_ref":"DEMO","sku":"OPS","units":10}`.
+2. Inspect the proposal, the pricing tier and the total in `draft`. Copy the top-level `digest`.
+3. `POST /v1/quotes/Q-1/decision` with `{"decision":"approved","digest":"<copied digest>"}`. Replay the same call.
+4. `GET /v1/quotes/Q-1` returns a single CRM reference. Changing the decision now yields HTTP 409. Try another request ID for the rejected path.
+
+A request ID fixes the input and frozen terms. A different payload under the same ID is a conflict. A digest binds the review to this request and draft. The decision and CRM write share a SQLite transaction. Tests cover 12 concurrent approval attempts, a forced CRM write failure and safe recovery.
+
+This deterministic workflow sits alongside the LangGraph endpoint and works in either mode. Model output cannot change prices or authorize a write. The shared API key grants access to both steps. Production deployment would require separate reviewer identity and permissions. A remote CRM would require its own idempotency and delivery protocol.
+
 ## Architecture
 
 ```mermaid

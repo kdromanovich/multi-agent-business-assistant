@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import re
 from typing import Literal, TypedDict
 
 from langchain_openai import ChatOpenAI
@@ -27,17 +28,11 @@ class RouteDecision(BaseModel):
 
 def _heuristic_route(query: str) -> Route:
     q = query.lower()
-    action_terms = [
-        "send",
-        "publish",
-        "create task",
-        "action",
-        "execute",
-        "отправ",
-        "опубли",
-        "создай зада",
-    ]
-    if any(term in q for term in action_terms):
+    # Match complete English commands and allow inflected Russian verbs.
+    if re.search(
+        r"\b(?:send|publish|create\s+task|actions?|execute|отправ\w*|опубли\w*|создай\s+зада\w*)\b",
+        q,
+    ):
         return "action"
     if any(term in q for term in ["roi", "margin", "revenue", "cost", "calculate", "посч", "марж", "выруч"]):
         return "data"

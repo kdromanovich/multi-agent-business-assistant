@@ -3,6 +3,8 @@ from fastapi import Depends, FastAPI, HTTPException
 
 from app.config import get_settings
 from app.graph import agent_graph
+from app.quote_api import quote_router
+from app.quotes import QuoteDesk
 from app.schemas import AgentRequest, AgentResponse, ApprovalResponse
 from app.security import require_api_key
 from app.store import RunStore
@@ -10,6 +12,7 @@ from app.store import RunStore
 settings = get_settings()
 app = FastAPI(title=settings.app_name, version="0.1.0")
 store = RunStore()
+app.include_router(quote_router(QuoteDesk(settings.database_path)))
 
 
 @app.get("/health")
