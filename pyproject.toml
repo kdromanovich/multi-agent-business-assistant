@@ -4,17 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "multi-agent-business-assistant"
-version = "0.1.0"
+version = "0.2.0"
 description = "LangGraph multi-agent reference backend with human approval and MCP tools"
 requires-python = ">=3.12"
 dependencies = [
   "fastapi>=0.116,<1",
   "uvicorn[standard]>=0.35,<1",
-  "langgraph>=0.6,<2",
-  "langchain-core>=0.3,<2",
-  "langchain-openai>=0.3,<2",
+  "langgraph>=1.3.6,<2",
+  "langchain-core>=1,<2",
+  "langchain-openai>=1,<2",
+  "pydantic>=2.11,<3",
   "pydantic-settings>=2.10,<3",
-  "mcp>=2,<3",
+  "mcp>=2.4.1,<3",
 ]
 
 [project.optional-dependencies]

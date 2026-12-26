@@ -9,9 +9,7 @@ from app.quotes import QuoteConflict, QuoteDesk
 def main():
     with TemporaryDirectory() as folder:
         book = QuoteDesk(Path(folder) / "demo.db")
-        for order_id, units, decision in (
-            ("Q-1", 10, "approved"), ("Q-2", 9, "rejected")
-        ):
+        for order_id, units, decision in (("Q-1", 10, "approved"), ("Q-2", 9, "rejected")):
             quote = book.draft(order_id, "DEMO", "OPS", units)
             print(order_id, quote["draft"]["proposal"])
             print("  before review", quote["status"], "CRM", quote["crm_ref"])

@@ -1,0 +1,10 @@
+{
+  "request_id": "pilot",
+  "query": "Review approval policy, summarize the document, calculate ROI and send a brief.",
+  "context": "Pilot scope: keep manual review for uncertain matches.",
+  "roi": {
+    "revenue_gain": 1000,
+    "cost_saving": 500,
+    "implementation_cost": 500
+  }
+}

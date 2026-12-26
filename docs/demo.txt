@@ -1,0 +1,41 @@
+Synthetic pilot | demo mode | scripted reviewer | no delivery
+Review approval policy, summarize the document, calculate ROI and send a brief.
+One period: {'revenue_gain': 1000, 'cost_saving': 500, 'implementation_cost': 500}
+
+1. Inject a failure in the action planner.
+  supervisor  ok                          0.047 ms
+  research    ok        knowledge_lookup  0.265 ms
+  document    ok                          0.028 ms
+  data        ok        roi               0.529 ms
+  action      failed                      1.159 ms
+  HTTP 503 | saved: research, document, data
+
+2. Reopen SQLite with a fresh application and resume.
+  resume      retry
+  action      ok        action_plan       0.937 ms
+pending_approval
+Draft for review
+Request: Review approval policy, summarize the document, calculate ROI and send a brief.
+Review a limited pilot. The one-period estimate leaves 1000.00 above cost [data].
+  [research] approval: Human approval should sit before high-impact external actions such as sending, paying or deleting.
+  [document] Pilot scope: keep manual review for uncertain matches.
+  [data] Benefit 1500.00, cost 500.00, net gain 1000.00. ROI 200.00%.
+
+Reviewer checklist
+1. Check the gain and saving estimates for overlap before sharing.
+2. Verify that the local guidance applies to this case.
+3. Compare the draft with the original document and confirm its scope.
+4. Confirm the audience and remove private details before sharing.
+5. Request human approval for this version of the draft.
+
+3. The submitter cannot approve. The reviewer inspects the exact draft.
+  submitter: HTTP 401
+  approved twice | review events: 1 | executed: False
+
+4. Missing ROI fields stop the proposal. Document numbers are not inputs.
+  needs_input | Supply roi.revenue_gain, roi.cost_saving and roi.implementation_cost.
+
+5. A higher cost changes the draft. The reviewer rejects it.
+  Benefit 1500.00, cost 2000.00, net gain -500.00. ROI -25.00%.
+  Hold. Closing the one-period gap requires 500.00 in lower cost or added benefit [data].
+  rejected | executed: False

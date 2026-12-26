@@ -1,0 +1,7 @@
+*
+!app/
+!app/*.py
+!pyproject.toml
+!constraints.txt
+!README.md
+!LICENSE

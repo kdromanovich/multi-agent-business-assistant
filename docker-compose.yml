@@ -3,7 +3,7 @@ services:
     build: .
     env_file: .env
     ports:
-      - "8001:8000"
+      - "127.0.0.1:8001:8000"
     volumes:
       - agent_data:/app/data
 

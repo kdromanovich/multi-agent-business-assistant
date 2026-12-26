@@ -41,6 +41,10 @@ class QuoteConflict(Exception):
     """The requested change contradicts an existing snapshot or final decision."""
 
 
+def _review_digest(request_id: str, snapshot: str) -> str:
+    return hashlib.sha256(f"{request_id}|{snapshot}".encode()).hexdigest()
+
+
 def _prepare(order: dict, policy: sqlite3.Row) -> dict:
     subtotal = Decimal(policy["price"]) * order["units"]
     rate = Decimal(policy["discount_pct"])
@@ -67,9 +71,7 @@ class QuoteDesk:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with closing(self._connect()) as db, db:
             db.executescript(_SCHEMA)
-            db.executemany(
-                "INSERT OR IGNORE INTO quote_terms VALUES (?,?,?,?,?)", _PRICE_BOOK
-            )
+            db.executemany("INSERT OR IGNORE INTO quote_terms VALUES (?,?,?,?,?)", _PRICE_BOOK)
 
     def _connect(self) -> sqlite3.Connection:
         db = sqlite3.connect(self.path, timeout=10)
@@ -120,7 +122,7 @@ class QuoteDesk:
             if not policy:
                 raise ValueError("No applicable pricing rule for this SKU")
             snapshot = json.dumps(_prepare(order, policy), sort_keys=True)
-            digest = hashlib.sha256(f"{request_id}|{snapshot}".encode()).hexdigest()
+            digest = _review_digest(request_id, snapshot)
             db.execute(
                 "INSERT INTO quotes(request_id,draft,digest) VALUES (?,?,?)",
                 (request_id, snapshot, digest),
@@ -136,7 +138,8 @@ class QuoteDesk:
             quote = self._read(db, request_id)
             if not quote:
                 raise KeyError(request_id)
-            if digest != quote["digest"]:
+            current = json.dumps(quote["draft"], sort_keys=True)
+            if digest != quote["digest"] or digest != _review_digest(request_id, current):
                 raise QuoteConflict("Review the exact draft before deciding")
             if quote["status"] == decision:
                 return quote

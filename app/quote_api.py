@@ -6,7 +6,7 @@ from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, ConfigDict, Field
 
 from app.quotes import QuoteConflict, QuoteDesk
-from app.security import require_api_key
+from app.security import require_api_key, require_quote_reviewer
 
 
 class Order(BaseModel):
@@ -24,11 +24,9 @@ class Review(BaseModel):
 
 
 def quote_router(desk: QuoteDesk) -> APIRouter:
-    router = APIRouter(
-        prefix="/v1/quotes", tags=["Sandbox quotes"], dependencies=[Depends(require_api_key)]
-    )
+    router = APIRouter(prefix="/v1/quotes", tags=["Sandbox quotes"])
 
-    @router.post("")
+    @router.post("", dependencies=[Depends(require_api_key)])
     def draft(payload: Order):
         try:
             return desk.draft(**payload.model_dump())
@@ -37,14 +35,15 @@ def quote_router(desk: QuoteDesk) -> APIRouter:
         except ValueError as exc:
             raise HTTPException(422, str(exc)) from exc
 
-    @router.get("/{request_id}")
+    @router.get("/{request_id}/review", dependencies=[Depends(require_quote_reviewer)])
+    @router.get("/{request_id}", dependencies=[Depends(require_api_key)])
     def read(request_id: str):
         try:
             return desk.get(request_id)
         except KeyError as exc:
             raise HTTPException(404, "Quote not found") from exc
 
-    @router.post("/{request_id}/decision")
+    @router.post("/{request_id}/decision", dependencies=[Depends(require_quote_reviewer)])
     def decide(request_id: str, payload: Review):
         try:
             return desk.decide(request_id, payload.digest, payload.decision)

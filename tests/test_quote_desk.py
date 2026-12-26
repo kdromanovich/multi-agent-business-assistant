@@ -20,8 +20,11 @@ class QuoteDeskTest(unittest.TestCase):
             return db.execute(statement).fetchall()
 
     def test_tiers_and_rounding(self):
-        for units, total, tier in ((9, "179.55", "standard"), (10, "189.52", "team"),
-                                   (50, "897.75", "scale")):
+        for units, total, tier in (
+            (9, "179.55", "standard"),
+            (10, "189.52", "team"),
+            (50, "897.75", "scale"),
+        ):
             with self.subTest(units=units):
                 draft = self.book.draft(str(units), "ACME", "OPS", units)["draft"]
                 self.assertEqual(draft["total_usd"], total)
@@ -43,6 +46,15 @@ class QuoteDeskTest(unittest.TestCase):
             reopened.draft("Q", "ACME", "OPS", 11)
         reopened.decide("Q", row["digest"], "approved")
         self.assertEqual(self.query("SELECT total_usd FROM sandbox_crm"), [("189.52",)])
+
+    def test_receipt_must_match_current_snapshot_inside_transaction(self):
+        row = self.book.draft("Q", "ACME", "OPS", 10)
+        self.query("UPDATE quotes SET draft=replace(draft, '189.52', '191.52')")
+        for decision in ("approved", "rejected"):
+            with self.assertRaises(QuoteConflict):
+                self.book.decide("Q", row["digest"], decision)
+        self.assertEqual(self.book.get("Q")["status"], "pending_approval")
+        self.assertEqual(self.query("SELECT * FROM sandbox_crm"), [])
 
     def test_wrong_digest_and_reject(self):
         row = self.book.draft("Q", "ACME", "OPS", 1)
